@@ -9,6 +9,7 @@ package org.tailormap.api.configuration.ddl;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.tailormap.api.configuration.TtsStartPositionMigrations;
 
 @Configuration
 public class FlywayDefaultStrategy {
@@ -20,6 +21,9 @@ public class FlywayDefaultStrategy {
 
   @Bean
   public FlywayMigrationStrategy flywayMigrationStrategy() {
-    return flyway -> this.migrationResult.setMigrateResult(flyway.migrate());
+    return flyway -> {
+      this.migrationResult.setMigrateResult(flyway.migrate());
+      TtsStartPositionMigrations.migrate(flyway.getConfiguration().getDataSource());
+    };
   }
 }
