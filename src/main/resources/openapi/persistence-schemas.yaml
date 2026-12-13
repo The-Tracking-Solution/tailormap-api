@@ -278,6 +278,12 @@ components:
           uniqueItems: true
           items:
             $ref: './common-schemas.yaml#/components/schemas/AttachmentAttributeType'
+        primaryKeyAttribute:
+          description: 'Attribute to use as the primary key when the database has no primary key or unique index
+            for the table, for example for a view. Only used for JDBC feature sources, and only when no primary key
+            is found otherwise. The values of the attribute must be unique and must not change, otherwise feature
+            IDs are not stable.'
+          type: string
 
     FeatureTypeTemplate:
       type: object
