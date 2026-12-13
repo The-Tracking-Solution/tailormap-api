@@ -22,14 +22,19 @@ import static org.tailormap.api.persistence.json.JDBCConnectionProperties.Dbtype
 import static org.tailormap.api.persistence.json.JDBCConnectionProperties.DbtypeEnum.SQLSERVER;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import org.apache.commons.lang3.StringUtils;
 import org.geotools.api.data.DataStore;
 import org.geotools.data.postgis.PostgisNGDataStoreFactory;
 import org.geotools.data.sqlserver.SQLServerDataStoreFactory;
+import org.geotools.jdbc.CompositePrimaryKeyFinder;
+import org.geotools.jdbc.JDBCDataStore;
 import org.tailormap.api.persistence.TMFeatureSource;
+import org.tailormap.api.persistence.TMFeatureType;
 import org.tailormap.api.persistence.json.JDBCConnectionProperties;
 import org.tailormap.api.persistence.json.ServiceAuthentication;
 
@@ -114,5 +119,20 @@ public class JDBCFeatureSourceHelper extends FeatureSourceHelper {
     params.put(MAXWAIT.key, timeout);
 
     return openDatastore(params, PASSWD.key);
+  }
+
+  @Override
+  protected void configurePrimaryKeys(DataStore ds, Collection<TMFeatureType> featureTypes) {
+    Map<String, String> primaryKeyColumnsByTable = new HashMap<>();
+    for (TMFeatureType featureType : featureTypes) {
+      String primaryKeyAttribute = featureType.getSettings().getPrimaryKeyAttribute();
+      if (StringUtils.isNotBlank(primaryKeyAttribute)) {
+        primaryKeyColumnsByTable.put(featureType.getName(), primaryKeyAttribute);
+      }
+    }
+    if (!primaryKeyColumnsByTable.isEmpty() && ds instanceof JDBCDataStore jdbcDataStore) {
+      jdbcDataStore.setPrimaryKeyFinder(new CompositePrimaryKeyFinder(
+          jdbcDataStore.getPrimaryKeyFinder(), new ConfiguredPrimaryKeyFinder(primaryKeyColumnsByTable)));
+    }
   }
 }

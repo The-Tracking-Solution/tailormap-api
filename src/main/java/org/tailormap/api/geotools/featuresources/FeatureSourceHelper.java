@@ -12,6 +12,7 @@ import static org.tailormap.api.persistence.helper.GeoToolsHelper.crsToString;
 import java.io.IOException;
 import java.lang.invoke.MethodHandles;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,9 +59,19 @@ public abstract class FeatureSourceHelper {
    */
   public abstract DataStore createDataStore(TMFeatureSource tmfs, Integer timeout) throws IOException;
 
+  /**
+   * Configure the primary keys set in the feature type settings on a datastore, before any feature source is opened.
+   * Does nothing by default; only datastores that detect primary keys themselves support this.
+   *
+   * @param ds the datastore created by {@link #createDataStore(TMFeatureSource, Integer)}
+   * @param featureTypes the feature types whose settings to use
+   */
+  protected void configurePrimaryKeys(DataStore ds, Collection<TMFeatureType> featureTypes) {}
+
   public SimpleFeatureSource openGeoToolsFeatureSource(TMFeatureType tmft, Integer timeout) throws IOException {
     DataStore ds = createDataStore(tmft.getFeatureSource(), timeout);
     try {
+      configurePrimaryKeys(ds, List.of(tmft));
       return ds.getFeatureSource(tmft.getName());
     } catch (IOException | RuntimeException e) {
       // The caller can't dispose the datastore when no feature source is returned
@@ -148,6 +159,8 @@ public abstract class FeatureSourceHelper {
           return false;
         }
       });
+
+      configurePrimaryKeys(ds, tmfs.getFeatureTypes());
 
       for (String typeName : typeNames) {
         TMFeatureType pft = tmfs.getFeatureTypes().stream()
