@@ -129,10 +129,7 @@ components:
           description: 'maximum bounds for the map'
           $ref: './common-schemas.yaml#/components/schemas/Bounds'
           nullable: true
-        services: # TODO in the current implementation this is an object with the id of a service as elemnt
-          #      eg. "1": {"protocol": "tiled", "matrixSets":[], "id": 1
-          #      an array seems the better option
-          # TODO Not sure we actually/still need this...
+        services:
           type: array
           uniqueItems: true
           items:
@@ -814,8 +811,10 @@ paths:
           name: projection
           schema:
             type: string
-          description: '[TODO] Projection. Must be in the projections list or empty for the default. If the
-            projection is not in the list, the default projection is used (returned in response).'
+          description: 'Projection, only used for a service. Must be one of the selected coordinate reference systems,
+            otherwise the response is a 400. Leave out for the projection of the base viewer or, without a base
+            viewer, the first selected coordinate reference system the service supports. Use the same value for all
+            requests for the service viewer.'
         - in: query
           name: lang
           schema:
@@ -1611,14 +1610,14 @@ paths:
           type: integer
           minimum: 0
           default: 0
-      - description: '(Solr) distance search term (kilometers)'
+      - description: '(Solr) distance to the search point in kilometers, on the ground for any CRS. Only used together with `pt`.'
         in: query
         name: d
-        required: true
+        required: false
         schema:
           type: number
           format: double
-      - description: '(Solr) search point term'
+      - description: '(Solr) search point in the CRS of the application, as `x y`. Only used together with `d`.'
         in: query
         name: pt
         required: false

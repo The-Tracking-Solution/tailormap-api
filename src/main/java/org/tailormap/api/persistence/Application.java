@@ -17,6 +17,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PostLoad;
 import jakarta.persistence.Version;
 import jakarta.validation.constraints.NotNull;
 import java.lang.invoke.MethodHandles;
@@ -25,13 +26,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
-import org.geotools.referencing.CRS;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.envers.Audited;
 import org.hibernate.type.SqlTypes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+import org.tailormap.api.geotools.TransformationUtil;
 import org.tailormap.api.persistence.json.AppContent;
 import org.tailormap.api.persistence.json.AppLayerSettings;
 import org.tailormap.api.persistence.json.AppSettings;
@@ -71,6 +72,12 @@ public class Application extends AuditMetadata {
   @Column(columnDefinition = "text")
   private String previewText;
 
+  /**
+   * The CRS code for this application, e.g. "EPSG:4326". It should be a valid code as configured in the selected
+   * coordinate reference systems ( {@link Configuration#SELECTED_COORDINATE_REFERENCE_SYSTEMS}).
+   *
+   * @see Configuration
+   */
   @NotNull private String crs;
 
   @Embedded
@@ -97,6 +104,10 @@ public class Application extends AuditMetadata {
 
   @JsonIgnore
   private transient AppContent oldContentRoot;
+
+  /** The application type as loaded from the database, to check whether an update changes it. */
+  @JsonIgnore
+  private transient ApplicationType loadedApplicationType;
 
   @JdbcTypeCode(SqlTypes.JSON)
   @Column(columnDefinition = "jsonb")
@@ -224,6 +235,11 @@ public class Application extends AuditMetadata {
     return this.oldContentRoot;
   }
 
+  @JsonIgnore
+  public ApplicationType getLoadedApplicationType() {
+    return loadedApplicationType;
+  }
+
   public AppSettings getSettings() {
     return settings;
   }
@@ -261,6 +277,11 @@ public class Application extends AuditMetadata {
   }
 
   // </editor-fold>
+  @PostLoad
+  void rememberLoadedApplicationType() {
+    this.loadedApplicationType = this.applicationType;
+  }
+
   @JsonIgnore
   public Stream<AppTreeLayerNode> getAllOldAppTreeLayerNode() {
     return this.getAppTreeLayerNodeStream(this.getOldContentRoot());
@@ -302,7 +323,7 @@ public class Application extends AuditMetadata {
     CoordinateReferenceSystem gtCrs = null;
     try {
       if (getCrs() != null) {
-        gtCrs = CRS.decode(getCrs());
+        gtCrs = TransformationUtil.decode(getCrs());
       }
     } catch (Exception e) {
       String message = "Application %d: error decoding CRS from code \"%s\": %s: %s"

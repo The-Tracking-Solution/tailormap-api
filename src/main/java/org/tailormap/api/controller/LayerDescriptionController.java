@@ -89,11 +89,13 @@ public class LayerDescriptionController {
             .map(TMAttributeType::getValue)
             .map(TMGeometryType::fromValue)
             .orElse(null))
+        .newFeatureGeometryType(TMFeatureTypeHelper.getNewFeatureGeometryType(tmft))
         .editable(TMFeatureTypeHelper.isEditable(application, appTreeLayerNode, tmft))
         .attachmentAttributes(featureTypeHelper.getAttachmentAttributesWithMaxFileUploadSize(tmft).stream()
             .toList());
 
     AppLayerSettings appLayerSettings = application.getAppLayerSettings(appTreeLayerNode);
+    r.setCombinationLists(TMFeatureTypeHelper.getVisibleCombinationLists(tmft, appLayerSettings));
 
     Form form;
     if (appLayerSettings.getFormId() != null) {

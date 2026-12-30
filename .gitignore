@@ -19,3 +19,7 @@ buildNumber.properties
 tailormap.log
 /*.qgz
 /*.qgs
+
+/.claude/scratchpad/
+
+/HTM-*.md

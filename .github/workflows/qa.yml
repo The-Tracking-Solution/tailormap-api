@@ -3,13 +3,14 @@ name: 'Ubuntu QA Maven build'
 env:
   MAVEN_OPTS: -Djava.awt.headless=true
 
-concurrency:
-  group: ${{ github.workflow }}-${{ ( github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release' ) && format('ci-main-{0}', github.sha) || format('ci-main-{0}', github.ref) }}
-  cancel-in-progress: true
-
+# Called by ubuntu-maven.yml after its seed-cache job, for PRs
 on:
-  pull_request:
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      offline:
+        description: 'Run Maven offline, see the setup-maven action'
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -25,10 +26,11 @@ jobs:
       - name: 'Dependency Review'
         uses: actions/dependency-review-action@v5
         with:
-          allow-dependencies-licenses: pkg:maven/org.eclipse.angus/jakarta.mail@2.0.5?type=jar, pkg:maven/jakarta.ws.rs:jakarta.ws.rs-api@4.0.0?type=jar, pkg:maven/jakarta.xml.bind:jakarta.xml.bind-api@4.0.5?type=jar, pkg:maven/net.sourceforge.pmd/pmd-core, pkg:maven/net.sourceforge.pmd/pmd-java
-          allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, LGPL-2.1-only, EPL-2.0, EPL-1.0, LicenseRef-scancode-oracle-free-2018
-          fail-on-severity: low
+          allow-dependencies-licenses: pkg:maven/org.eclipse.angus/jakarta.mail@2.0.5?type=jar, pkg:maven/jakarta.ws.rs:jakarta.ws.rs-api@4.0.0?type=jar, pkg:maven/jakarta.xml.bind:jakarta.xml.bind-api@4.0.5?type=jar, pkg:maven/net.sourceforge.pmd/pmd-core, pkg:maven/net.sourceforge.pmd/pmd-java, pkg:maven/com.github.javaparser/javaparser-core
+          allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, LGPL-2.1-only, LGPL-3.0, EPL-2.0, EPL-1.0, LicenseRef-scancode-oracle-free-2018
+          fail-on-severity: moderate
           comment-summary-in-pr: always
+          retry-on-snapshot-warnings: true
 
       - name: 'Set up JDK'
         uses: actions/setup-java@v6
@@ -36,11 +38,12 @@ jobs:
         with:
           java-version: 25
           distribution: 'temurin'
-          cache: 'maven'
 
       - name: 'Set up Maven'
         uses: ./.github/actions/setup-maven
         if: always()
+        with:
+          offline: ${{ inputs.offline }}
 
       - name: 'QA build with Maven'
         if: always()

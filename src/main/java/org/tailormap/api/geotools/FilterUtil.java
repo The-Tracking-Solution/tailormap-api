@@ -152,7 +152,10 @@ public class FilterUtil {
     final Matcher sridMatcher = sridPattern.matcher(filterECQL);
     while (sridMatcher.find()) {
       // only support the EPSG authority for now, so we replace the SRID= with EPSG: and remove the trailing ;
-      String srid = sridMatcher.group().replaceAll("(?i)SRID=", "EPSG:").replace(";", "");
+      String srid = sridMatcher
+          .group()
+          .replaceAll("(?i)SRID=", CoordinateReferenceSystemCatalog.EPSG_PREFIX)
+          .replace(";", "");
       if (foundSrid == null) {
         foundSrid = srid;
       } else if (!foundSrid.equalsIgnoreCase(srid)) {
@@ -162,8 +165,8 @@ public class FilterUtil {
     if (foundSrid != null) {
       logger.trace("Filter contains SRID, checking if transformation is needed");
       CoordinateReferenceSystem dataSourceCRS = featureSource.getSchema().getCoordinateReferenceSystem();
-      CoordinateReferenceSystem filterCRS = CRS.decode(foundSrid);
-      CoordinateReferenceSystem appCRS = CRS.decode(application.getCrs());
+      CoordinateReferenceSystem filterCRS = TransformationUtil.decodeLongitudeFirst(foundSrid);
+      CoordinateReferenceSystem appCRS = TransformationUtil.decodeLongitudeFirst(application.getCrs());
 
       if (!CRS.isEquivalent(appCRS, filterCRS)) {
         // only support application CRS input

@@ -263,6 +263,10 @@ components:
           format: int32
         geometryType:
           $ref: './common-schemas.yaml#/components/schemas/TMGeometryType'
+        newFeatureGeometryType:
+          description: 'Geometry type for new features, only set when geometryType is `geometry` and an admin
+            selected a single type for new features. When not set, use geometryType.'
+          $ref: './common-schemas.yaml#/components/schemas/TMGeometryType'
         editable:
           type: boolean
           default: false
@@ -290,6 +294,13 @@ components:
           type: array
           items:
               $ref: './common-schemas.yaml#/components/schemas/AttachmentAttributeType'
+        combinationLists:
+          description: |
+            Allowed combinations of values of attributes. Only the combination lists of which all attributes are
+            visible for the app layer.
+          type: array
+          items:
+            $ref: './common-schemas.yaml#/components/schemas/CombinationList'
       required:
         - id
         - serviceId
@@ -419,7 +430,12 @@ components:
             - generic
             - geoserver
             - mapserver
+            - qgis
           default: generic
+        version:
+          description: 'version of the service. eg. 1.3.0'
+          type: string
+          nullable: true
 
     Component:
       description: 'a component to be used in the application'
